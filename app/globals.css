@@ -120,3 +120,9 @@ th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; 
 
 .footer { margin-top: 40px; padding: 28px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .footer a { color: var(--orange-dark); }
+
+.name-poster { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; padding:14px 12px; background:linear-gradient(160deg,#1a1a2e,#3a0d0d 60%,#e8590c); color:#fff; }
+.name-poster span { font-weight:800; font-size:18px; line-height:1.15; text-transform:uppercase; word-break:break-word; }
+.name-poster small { opacity:.8; font-size:12px; }
+.player.embed { position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
+.player.embed iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }

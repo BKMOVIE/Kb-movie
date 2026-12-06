@@ -16,15 +16,26 @@ export default async function Watch({ params }) {
 
   return (
     <>
-      <video
-        className="player"
-        src={film.video_url}
-        poster={film.backdrop_url || film.poster_url || undefined}
-        controls
-        autoPlay
-        playsInline
-        controlsList="nodownload"
-      />
+      {/mediadelivery\.net|b-cdn\.net\/.*embed/.test(film.video_url) ? (
+        <div className="player embed">
+          <iframe
+            src={`${film.video_url}?autoplay=true&preload=true&responsive=true`}
+            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+            loading="lazy"
+          />
+        </div>
+      ) : (
+        <video
+          className="player"
+          src={film.video_url}
+          poster={film.backdrop_url || film.poster_url || undefined}
+          controls
+          autoPlay
+          playsInline
+          controlsList="nodownload"
+        />
+      )}
       <h1 style={{ margin: '14px 0 4px' }}>{film.title}</h1>
       <div className="muted">{[film.studio, film.genre, film.duration].filter(Boolean).join(' · ')}</div>
     </>

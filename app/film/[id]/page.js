@@ -26,7 +26,7 @@ export default async function FilmPage({ params }) {
       </section>
 
       <div className="detail-top">
-        <div className="poster">{film.poster_url && <img src={film.poster_url} alt={film.title} />}</div>
+        <div className="poster" style={{ position: 'relative' }}>{film.poster_url ? <img src={film.poster_url} alt={film.title} /> : <div className="name-poster"><span>{film.title}</span>{film.genre && <small>{film.genre}</small>}</div>}</div>
         <div>
           <div className="kicker">{[film.studio && `Fassarar ${film.studio}`, film.genre].filter(Boolean).join(' · ')}</div>
           <h1 style={{ margin: '6px 0' }}>{film.title}</h1>

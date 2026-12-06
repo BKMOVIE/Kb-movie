@@ -8,14 +8,14 @@ export default function FilmCard({ film }) {
   return (
     <Link href={`/film/${film.id}`} className="card">
       <div className="poster">
-        {film.poster_url && <img src={film.poster_url} alt={film.title} loading="lazy" />}
+        {film.poster_url ? <img src={film.poster_url} alt={film.title} loading="lazy" /> : <div className="name-poster"><span>{film.title}</span>{film.genre && <small>{film.genre}</small>}</div>}
         <div className="badges">
           <span className={`badge ${free ? 'free' : ''}`}>{naira(film.price)}</span>
           {isNew(film) && <span className="badge orange">New</span>}
         </div>
       </div>
       <div className="title">{film.title}</div>
-      <div className="sub">{film.studio || ' '}</div>
+      <div className="sub">{film.studio || film.genre || ' '}</div>
     </Link>
   );
 }
