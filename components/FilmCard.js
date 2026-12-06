@@ -3,19 +3,20 @@ import Poster from './Poster';
 import SectionHead from './Section';
 import { PriceBadge } from './Badges';
 import { IconSparkle } from './Icons';
-import { posterOf, backdropOf, isNewFilm, isSeries } from '@/lib/films';
+import { posterOf, backdropOf, isNewFilm, isSeries, displayTitle, titleCase } from '@/lib/films';
 
-const subOf = (f) => f.studio || (isSeries(f) ? 'Series' : f.genre) || '';
+const subOf = (f) => titleCase(f.studio || (isSeries(f) ? 'Series' : f.genre) || '');
 
 export default function FilmCard({ film, newCutoff }) {
+  const t = displayTitle(film);
   return (
     <Link href={`/film/${film.id}`} className="x-card" prefetch={false}>
       <div className="x-poster">
-        <Poster src={posterOf(film)} title={film.title} sub={film.genre} />
+        <Poster src={posterOf(film)} title={t} sub={film.genre} />
         <span className="x-tl"><PriceBadge film={film} /></span>
         {isNewFilm(film, newCutoff) && <span className="x-badge x-tr">New</span>}
       </div>
-      <h3>{film.title}</h3>
+      <h3 title={t}>{t}</h3>
       <p>{subOf(film) || '\u00a0'}</p>
     </Link>
   );
@@ -23,13 +24,14 @@ export default function FilmCard({ film, newCutoff }) {
 
 // Wide landscape card used by "Picks for you".
 export function WideCard({ film }) {
-  const where = film.studio || film.genre;
+  const where = titleCase(film.studio || film.genre);
+  const t = displayTitle(film);
   return (
     <Link href={`/film/${film.id}`} className="x-wide" prefetch={false}>
-      <Poster src={backdropOf(film)} title={film.title} sub={film.genre} alt="" />
+      <Poster src={backdropOf(film)} title={t} sub={film.genre} alt="" />
       <span className="x-wide__tl"><PriceBadge film={film} /></span>
       <div className="x-wide__copy">
-        <h3>{film.title}</h3>
+        <h3>{t}</h3>
         {where && <p><IconSparkle />Popular in {where}</p>}
       </div>
     </Link>

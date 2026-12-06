@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { sql } from '@/lib/db';
 import { getUser, hasAccess } from '@/lib/auth';
-import { backdropOf } from '@/lib/films';
+import { backdropOf, displayTitle } from '@/lib/films';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +42,7 @@ export default async function Watch({ params }) {
           />
         </div>
       )}
-      <h1 className="x-h1" style={{ marginTop: 16 }}>{film.title}</h1>
+      <h1 className="x-h1" style={{ marginTop: 16 }}>{displayTitle(film)}</h1>
       <p className="x-sub">{[film.studio, film.genre, film.duration].filter(Boolean).join(' · ')}</p>
       <Link href={`/film/${film.id}`} className="x-btn">Details</Link>
     </div>

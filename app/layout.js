@@ -1,4 +1,5 @@
 import './globals.css';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import Header, { Logo } from '@/components/Header';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
@@ -7,6 +8,8 @@ import { getUser } from '@/lib/auth';
 import { SITE_NAME, WHATSAPP, STUDIOS, PLAY_STORE_URL } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap', variable: '--font-jakarta' });
 
 export const metadata = {
   title: `${SITE_NAME} - Indian films dubbed in Hausa`,
@@ -21,12 +24,9 @@ const themeScript = `try{var t=localStorage.getItem('bk-theme');if(t==='dark'||t
 export default async function RootLayout({ children }) {
   const user = await getUser();
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={jakarta.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" />
         <link rel="preconnect" href="https://vz-4b3c1b70-990.b-cdn.net" />
       </head>
       <body>

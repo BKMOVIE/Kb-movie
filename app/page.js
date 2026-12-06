@@ -7,7 +7,7 @@ import HeroCarousel from '@/components/HeroCarousel';
 import VipCard from '@/components/VipCard';
 import { IconSparkle, IconTrend, IconTv, IconNew, IconMic } from '@/components/Icons';
 import { STUDIOS, naira } from '@/lib/config';
-import { backdropOf, isFree } from '@/lib/films';
+import { backdropOf, isFree, displayTitle } from '@/lib/films';
 import { getNewCutoff, getStudioCounts } from '@/lib/queries';
 import { vipPlanList, fmtDate } from '@/lib/vip';
 import { studioColor, initials } from '@/lib/studios';
@@ -31,7 +31,7 @@ export default async function Home() {
   const slides = await Promise.all(
     heroRows.map(async (f) => ({
       id: f.id,
-      title: f.title,
+      title: displayTitle(f),
       img: backdropOf(f),
       meta: [f.duration, f.genre].filter(Boolean).join(' · '),
       tag: f.studio ? `${f.studio} · HD` : 'HD',

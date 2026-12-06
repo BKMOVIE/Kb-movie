@@ -10,7 +10,7 @@ import { Row } from '@/components/FilmCard';
 import { PriceBadge } from '@/components/Badges';
 import { IconPlay, IconPlayOutline, IconCrown, IconLock, IconTicket, IconTv, IconFilm } from '@/components/Icons';
 import { naira } from '@/lib/config';
-import { posterOf, backdropOf, isSeries, isFree } from '@/lib/films';
+import { posterOf, backdropOf, isSeries, isFree, displayTitle } from '@/lib/films';
 import { getNewCutoff } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
@@ -57,10 +57,10 @@ export default async function FilmPage({ params }) {
       )}
 
       <div className="x-dhead">
-        <div className="x-poster"><Poster src={posterOf(film)} title={film.title} sub={film.genre} eager /></div>
+        <div className="x-poster"><Poster src={posterOf(film)} title={displayTitle(film)} sub={film.genre} eager /></div>
         <div className="x-dhead__body">
           {kicker && <div className="x-kicker">{kicker}</div>}
-          <h1>{film.title}</h1>
+          <h1>{displayTitle(film)}</h1>
           {film.original_title && <p>Original title: {film.original_title}</p>}
           <p>{[film.duration, 'HD', film.year].filter(Boolean).join(' · ')}</p>
           <div className="x-badges">
@@ -73,7 +73,7 @@ export default async function FilmPage({ params }) {
 
       <div className="x-acts">
         <SaveButton id={film.id} />
-        <ShareButton title={film.title} />
+        <ShareButton title={displayTitle(film)} />
         {unlocked ? (
           <Link href={`/watch/${film.id}`} className="x-act" prefetch={false}><IconPlayOutline />{isFree(film) ? 'Watch free' : 'Watch'}</Link>
         ) : (

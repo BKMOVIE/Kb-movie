@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Poster from './Poster';
 import { PriceBadge } from './Badges';
 import { readSaved } from './SaveButton';
+import { displayTitle, titleCase } from '@/lib/films';
 
 export default function SavedList() {
   const [films, setFilms] = useState(null);
@@ -19,11 +20,11 @@ export default function SavedList() {
       {films.map((f) => (
         <Link key={f.id} href={`/film/${f.id}`} className="x-card" prefetch={false}>
           <div className="x-poster">
-            <Poster src={f.poster_url} title={f.title} sub={f.genre} />
+            <Poster src={f.poster_url} title={displayTitle(f)} sub={f.genre} />
             <span className="x-tl"><PriceBadge film={f} /></span>
           </div>
-          <h3>{f.title}</h3>
-          <p>{f.studio || f.genre || '\u00a0'}</p>
+          <h3>{displayTitle(f)}</h3>
+          <p>{titleCase(f.studio || f.genre) || '\u00a0'}</p>
         </Link>
       ))}
     </div>

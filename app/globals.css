@@ -471,3 +471,96 @@ body { background: var(--fill-primary-on); }
 .x-foot__copy { font: var(--type-caption); color: var(--text-secondary); margin-top: 12px; }
 .x-foot__copy a { color: var(--x-accent-text); }
 .x-app { padding-bottom: 72px; }
+
+/* ===== Polish pass (2026-12-07): Plus Jakarta Sans, aligned cards, clear type scale ===== */
+:root {
+  --sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --weight-bold: 700;
+  --lh: 1.35;
+  --card-w: 124px;          /* row poster width on phones (about 2.7 cards visible, like the reference) */
+  --card-gap: 12px;
+}
+body { font-family: var(--sans); letter-spacing: -0.005em; }
+h1, h2, h3, h4 { letter-spacing: -0.015em; }
+
+/* page + section titles */
+.x-h1 { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 8px 0 6px; }
+.x-sub { font-size: 14px; line-height: 1.5; }
+.x-h2 { font-size: 18px; font-weight: 600; line-height: 1.3; margin: 28px 0 12px; }
+.x-h2__i { width: 19px; height: 19px; flex-basis: 19px; }
+.x-h2 a { font-size: 13px; font-weight: 600; }
+
+/* badges: one height, one shape */
+.x-badge { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+.x-badge svg { margin-right: 0; }
+.x-badge--dark { background: rgb(17 17 17 / .78); color: #fff; }
+.x-badge:not(.x-badge--dark):not(.x-badge--free):not(.x-badge--vip):not(.x-badge--line) { background: var(--x-accent); color: #fff; }
+.x-badges .x-badge, .x-slide__badges .x-badge { height: 24px; padding: 0 10px; font-size: 12px; }
+.x-badges { align-items: center; }
+
+/* poster cards: identical boxes */
+.x-card { display: flex; flex-direction: column; min-width: 0; width: 100%; }
+.x-poster { position: relative; width: 100%; aspect-ratio: 2 / 3; height: auto; flex: none; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgb(0 0 0 / .12); }
+.x-poster > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.x-poster .x-tl { top: 7px; left: 7px; line-height: 0; }
+.x-poster .x-tr { top: 7px; right: 7px; }
+.x-card h3 { font-size: 13px; font-weight: 600; line-height: 18px; height: 18px; margin: 8px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+.x-card p { font-size: 11.5px; font-weight: 400; line-height: 16px; height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+.x-namecard { padding: 12px 10px; }
+.x-namecard span { font-size: 13px; font-weight: 700; text-transform: none; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.x-namecard small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* horizontal rows: equal widths, gutter on both ends */
+.x-row { gap: var(--card-gap); scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); padding-bottom: 6px; }
+.x-row .x-card { flex: 0 0 var(--card-w); width: var(--card-w); }
+.x-row::after { content: ""; flex: 0 0 1px; }
+@media (min-width: 600px) { :root { --card-w: 150px; } }
+
+/* grids: 2 columns on phones (as on the reference movies/series pages), never wider than the screen */
+.x-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: start; }
+@media (min-width: 600px) { .x-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 680px) { .x-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* picks: every wide card the same height, copy bottom-left over a scrim */
+.x-wide { aspect-ratio: auto; height: 156px; border-radius: 16px; }
+.x-wide > img, .x-wide > .x-namecard { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.x-wide::after { background: linear-gradient(to top, rgb(0 0 0 / .85) 0%, rgb(0 0 0 / .35) 45%, rgb(0 0 0 / 0) 75%); }
+.x-wide__tl { top: 10px; left: 10px; line-height: 0; }
+.x-wide__copy { left: 14px; right: 14px; bottom: 12px; }
+.x-wide__copy h3 { font-size: 18px; font-weight: 700; line-height: 1.25; margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.x-wide__copy p { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x-wide .x-namecard span, .x-wide .x-namecard small { display: none; }
+
+/* hero */
+.x-slide__copy h2 { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.x-slide__copy p { font-size: 13px; }
+.x-slide__tag { font-size: 12px; font-weight: 500; }
+.x-slide__acts .x-btn { font-size: 14px; font-weight: 600; }
+.x-slide .x-namecard span, .x-slide .x-namecard small { display: none; }
+
+/* buttons + nav */
+.x-btn { font-weight: 600; letter-spacing: -0.005em; }
+.x-top .x-btn--accent { font-size: 14px; font-weight: 600; }
+.x-logo { font-weight: 700; letter-spacing: -0.02em; }
+.x-bnav a { font-size: 11px; font-weight: 500; }
+
+/* film page */
+.x-dhead { align-items: flex-start; }
+.x-dhead .x-poster { flex: 0 0 108px; width: 108px; }
+.x-dhead__body { min-width: 0; flex: 1; }
+.x-dhead h1 { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.x-kicker { font-size: 11px; letter-spacing: .06em; }
+.x-act { font-size: 13px; font-weight: 600; }
+.x-info div { font-size: 14px; }
+
+/* studios + VIP small type */
+.x-studio { font-size: 12px; font-weight: 600; }
+.x-studio small { font-size: 11px; font-weight: 400; }
+.x-vip h2 { font-weight: 700; letter-spacing: -0.02em; }
+.x-plan b { font-weight: 700; }
+
+/* Plus Jakarta Sans has very narrow word spaces; open them up and keep small text at neutral tracking. */
+body { letter-spacing: 0; word-spacing: 0.08em; }
+.x-btn, .x-card h3, .x-card p, .x-wide__copy p, .x-sub, .x-bnav a, .x-badge { letter-spacing: 0; }
+h1, h2, h3, h4, .x-logo { letter-spacing: -0.01em; }
+.x-slide__copy h2 { letter-spacing: -0.015em; }
