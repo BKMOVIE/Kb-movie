@@ -1,8 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import AuthTabs from '@/components/AuthTabs';
+import PasswordInput from '@/components/PasswordInput';
+import { IconLogin } from '@/components/Icons';
+import { WHATSAPP } from '@/lib/config';
 
 function LoginForm() {
   const [login, setLogin] = useState('');
@@ -27,18 +30,19 @@ function LoginForm() {
   }
 
   return (
-    <form className="form-card" onSubmit={submit}>
-      <h1 style={{ marginTop: 0 }}>Log in</h1>
-      <label>Phone number or email</label>
-      <input value={login} onChange={(e) => setLogin(e.target.value)} placeholder="0803 123 4567" required />
-      <label>Password</label>
-      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      {err && <div className="error">{err}</div>}
-      <button className="btn block" style={{ marginTop: 18 }} disabled={busy}>{busy ? 'Please wait…' : 'Log in'}</button>
-      <p className="muted" style={{ textAlign: 'center' }}>
-        New here? <Link href={`/register?next=${encodeURIComponent(next)}`} style={{ color: 'var(--orange-dark)', fontWeight: 700 }}>Create an account</Link>
-      </p>
-    </form>
+    <div className="x-view x-auth">
+      <AuthTabs mode="login" next={next} />
+      <h1 className="x-h1">Log in</h1>
+      <p className="x-sub">Welcome back. Use your phone number or email.</p>
+      <form className="x-form" onSubmit={submit}>
+        <label>Phone or email<input className="x-input" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="0803 123 4567 or you@mail.com" autoComplete="username" required /></label>
+        <label>Password<PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+        <a className="x-forgot" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi BK Movie, I forgot my password.')}`} target="_blank" rel="noopener">Forgot password?</a>
+        {err && <div className="x-err">{err}</div>}
+        <button className="x-btn x-btn--accent x-btn--block" disabled={busy}><IconLogin width="18" height="18" /> {busy ? 'Please wait...' : 'Log in'}</button>
+        <Link href="/" className="x-guest">Continue as guest</Link>
+      </form>
+    </div>
   );
 }
 

@@ -1,92 +1,81 @@
 import Link from 'next/link';
 import { sql } from '@/lib/db';
-import FilmCard from '@/components/FilmCard';
-import PayButton from '@/components/PayButton';
-import { STUDIOS, VIP_PLANS, naira } from '@/lib/config';
+import { getUser, hasAccess, isVip } from '@/lib/auth';
+import { Row, WideCard } from '@/components/FilmCard';
+import SectionHead from '@/components/Section';
+import HeroCarousel from '@/components/HeroCarousel';
+import VipCard from '@/components/VipCard';
+import { IconSparkle, IconTrend, IconTv, IconNew, IconMic } from '@/components/Icons';
+import { STUDIOS, naira } from '@/lib/config';
+import { backdropOf, isFree } from '@/lib/films';
+import { getNewCutoff, getStudioCounts } from '@/lib/queries';
+import { vipPlanList, fmtDate } from '@/lib/vip';
+import { studioColor, initials } from '@/lib/studios';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [featured, latest, popular] = await Promise.all([
-    sql`SELECT * FROM films ORDER BY is_featured DESC, created_at DESC LIMIT 1`,
-    sql`SELECT * FROM films ORDER BY created_at DESC LIMIT 12`,
-    sql`SELECT * FROM films ORDER BY views DESC, created_at DESC LIMIT 12`,
+  const [heroRows, latest, popular, series, newCutoff, studioCounts, user] = await Promise.all([
+    sql`SELECT * FROM films WHERE genre IS NULL OR genre !~* 'series' ORDER BY is_featured DESC, created_at DESC, id DESC LIMIT 5`,
+    sql`SELECT * FROM films WHERE genre IS NULL OR genre !~* 'series' ORDER BY created_at DESC, id DESC LIMIT 18`,
+    sql`SELECT * FROM films ORDER BY views DESC, id DESC LIMIT 12`,
+    sql`SELECT * FROM films WHERE genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 12`,
+    getNewCutoff(),
+    getStudioCounts(),
+    getUser(),
   ]);
-  const hero = featured[0];
+  const picks = latest.slice(0, 4);
+  const newReleases = latest.slice(4);
+  const trending = await sql`SELECT * FROM films WHERE id <> ALL(${latest.map((f) => f.id)}) ORDER BY views DESC, created_at DESC, id DESC LIMIT 12`;
+
+  const slides = await Promise.all(
+    heroRows.map(async (f) => ({
+      id: f.id,
+      title: f.title,
+      img: backdropOf(f),
+      meta: [f.duration, f.genre].filter(Boolean).join(' · '),
+      tag: f.studio ? `${f.studio} · HD` : 'HD',
+      isNew: newCutoff != null && f.id > newCutoff,
+      priceLabel: naira(f.price),
+      free: isFree(f),
+      watchHref: (await hasAccess(user, f)) ? `/watch/${f.id}` : `/film/${f.id}`,
+    }))
+  );
 
   return (
-    <>
-      {hero ? (
-        <section className="hero">
-          {(hero.backdrop_url || hero.poster_url) && <img src={hero.backdrop_url || hero.poster_url} alt="" />}
-          <div className="shade" />
-          <div className="content">
-            <div className="badges">
-              <span className="badge orange">New</span>
-              <span className="badge">{naira(hero.price)}</span>
-              {hero.studio && <span className="badge">{hero.studio} · HD</span>}
-            </div>
-            <h1>{hero.title}</h1>
-            <div>{[hero.duration, hero.genre].filter(Boolean).join(' · ')}</div>
-            <div className="actions">
-              <Link href={`/film/${hero.id}`} className="btn">▶ Watch now</Link>
-              <Link href={`/film/${hero.id}`} className="btn ghost">ⓘ Details</Link>
-            </div>
-          </div>
-        </section>
+    <div className="x-view">
+      {slides.length ? (
+        <HeroCarousel slides={slides} />
       ) : (
-        <section className="form-card" style={{ textAlign: 'center' }}>
-          <h2>No films yet</h2>
-          <p className="muted">Log in as admin and add your first film.</p>
-          <Link href="/admin" className="btn">Go to Admin</Link>
-        </section>
+        <div className="x-empty"><h2>No films yet</h2><p>Log in as admin and add your first film.</p><Link href="/admin" className="x-btn x-btn--accent">Go to Admin</Link></div>
       )}
 
-      {latest.length > 0 && (
-        <section className="section">
-          <div className="section-head"><h2>✨ New films</h2><Link href="/movies?sort=new">See all ›</Link></div>
-          <div className="row">{latest.map((f) => <FilmCard key={f.id} film={f} />)}</div>
-        </section>
+      {picks.length > 0 && (
+        <>
+          <SectionHead icon={IconSparkle} title="Picks for you" more="/movies" />
+          <div className="x-wides">{picks.map((f) => <WideCard key={f.id} film={f} />)}</div>
+        </>
       )}
+      <Row icon={IconTrend} title="Trending" films={trending} more="/movies?sort=popular" newCutoff={newCutoff} />
+      <Row icon={IconTv} title="Popular series" films={series} more="/series" newCutoff={newCutoff} />
+      <Row icon={IconTrend} title="Most watched this week" films={popular} more="/movies?sort=popular" newCutoff={newCutoff} />
+      <Row icon={IconNew} title="New releases" films={newReleases} more="/movies" newCutoff={newCutoff} />
 
-      {popular.length > 0 && (
-        <section className="section">
-          <div className="section-head"><h2>🔥 Most watched</h2><Link href="/movies?sort=popular">See all ›</Link></div>
-          <div className="row">{popular.map((f) => <FilmCard key={f.id} film={f} />)}</div>
-        </section>
-      )}
+      <VipCard plans={vipPlanList()} activeUntil={isVip(user) ? fmtDate(user.vip_until) : null} />
 
-      <section className="vip">
-        <span className="badge gold">👑 BK Movie VIP</span>
-        <h2>Every VIP film.<br />Zero ads.</h2>
-        <p style={{ opacity: 0.8 }}>One membership, every film unlocked.</p>
-        <ul>
-          <li>Stream every film in HD</li>
-          <li>No ads</li>
-          <li>Pay by card, bank transfer or USSD with Paystack</li>
-        </ul>
-        <div className="plans">
-          {Object.entries(VIP_PLANS).map(([key, p]) => (
-            <div className="plan" key={key}>
-              <div>{p.label}</div>
-              <div className="price">{naira(p.price)}</div>
-              <PayButton kind="vip" plan={key} className="btn gold block">Get VIP</PayButton>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="section-head"><h2>🎙 Dubbing studios</h2></div>
-        <div className="studios">
-          {STUDIOS.map((s) => (
-            <Link key={s} href={`/movies?studio=${encodeURIComponent(s)}`} className="studio">
-              <div className="mark">{s.slice(0, 2).toUpperCase()}</div>
-              {s}
+      <SectionHead icon={IconMic} title="Dubbing studios" more="/movies" moreLabel="All studios" />
+      <div className="x-studios">
+        {STUDIOS.map((s, i) => {
+          const n = studioCounts[s] || 0;
+          return (
+            <Link key={s} className="x-studio" href={`/movies?studio=${encodeURIComponent(s)}`} prefetch={false}>
+              <i style={{ background: studioColor(i) }}>{initials(s)}</i>
+              <span>{s}</span>
+              <small>{n} title{n === 1 ? '' : 's'}</small>
             </Link>
-          ))}
-        </div>
-      </section>
-    </>
+          );
+        })}
+      </div>
+    </div>
   );
 }

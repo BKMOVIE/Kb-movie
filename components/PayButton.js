@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 // kind: 'film' (with filmId) or 'vip' (with plan). Sends the user to Paystack checkout.
-export default function PayButton({ kind, filmId, plan, children, className = 'btn block' }) {
+export default function PayButton({ kind, filmId, plan, children, className = 'x-btn x-btn--accent x-btn--block' }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const router = useRouter();
@@ -32,9 +32,9 @@ export default function PayButton({ kind, filmId, plan, children, className = 'b
   return (
     <>
       <button className={className} onClick={pay} disabled={busy}>
-        {busy ? 'Opening Paystack…' : children}
+        {busy ? 'Opening Paystack...' : children}
       </button>
-      {err && <div className="error">{err}</div>}
+      {err && <div className="x-err">{err}</div>}
     </>
   );
 }

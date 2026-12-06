@@ -57,12 +57,12 @@ export default function AddFilmForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setMsg(`✅ "${f.title}" is live.`);
+      setMsg(`Done: "${f.title}" is live.`);
       setF(empty); setPoster(null); setBackdrop(null); setVideo(null); setProgress({});
       e.target.reset();
       router.refresh();
     } catch (err) {
-      setMsg(`❌ ${err.message}`);
+      setMsg(`Error: ${err.message}`);
     }
     setBusy(false);
   }
@@ -102,8 +102,8 @@ export default function AddFilmForm() {
       <Bar k="poster" label="Poster" />
       <Bar k="backdrop" label="Banner" />
       <Bar k="video" label="Video" />
-      {msg && <div className="error" style={{ color: msg.startsWith('✅') ? '#1a7f37' : undefined }}>{msg}</div>}
-      <button className="btn block" style={{ marginTop: 18 }} disabled={busy}>{busy ? 'Uploading… keep this page open' : 'Upload film'}</button>
+      {msg && <div className="error" style={{ color: msg.startsWith('Done') ? '#1a7f37' : undefined }}>{msg}</div>}
+      <button className="btn block" style={{ marginTop: 18 }} disabled={busy}>{busy ? 'Uploading... keep this page open' : 'Upload film'}</button>
     </form>
   );
 }

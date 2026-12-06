@@ -2,12 +2,15 @@
 import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import AuthTabs from '@/components/AuthTabs';
+import PasswordInput from '@/components/PasswordInput';
+import { IconUserPlus } from '@/components/Icons';
 
 function RegisterForm() {
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,7 +25,7 @@ function RegisterForm() {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, email, password }),
+      body: JSON.stringify({ name, phone, email, password }),
     });
     const data = await res.json();
     if (res.ok) { router.push(next); router.refresh(); }
@@ -30,26 +33,22 @@ function RegisterForm() {
   }
 
   return (
-    <form className="form-card" onSubmit={submit}>
-      <h1 style={{ marginTop: 0 }}>Create account</h1>
-      <label>Phone number</label>
-      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0803 123 4567" inputMode="tel" />
-      <label>Email <span className="muted">(optional if you gave a phone)</span></label>
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <label>Password</label>
-      <div style={{ position: 'relative' }}>
-        <input type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
-        <button type="button" onClick={() => setShow(!show)} className="icon-btn" style={{ position: 'absolute', right: 4, top: 3 }}>👁</button>
-      </div>
-      <div className="muted" style={{ marginTop: 6 }}>At least 8 characters.</div>
-      <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the terms and privacy policy</label>
-      {err && <div className="error">{err}</div>}
-      <button className="btn block" style={{ marginTop: 18 }} disabled={busy}>{busy ? 'Please wait…' : '👤 Start watching'}</button>
-      <p className="muted" style={{ textAlign: 'center' }}>
-        Have an account? <Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: 'var(--orange-dark)', fontWeight: 700 }}>Log in</Link>
-        {' · '}<Link href="/">Continue as guest</Link>
-      </p>
-    </form>
+    <div className="x-view x-auth">
+      <AuthTabs mode="register" next={next} />
+      <h1 className="x-h1">Create account</h1>
+      <p className="x-sub">Free. Takes 20 seconds. No email or SMS code to wait for.</p>
+      <form className="x-form" onSubmit={submit}>
+        <label>Full name<input className="x-input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+        <label>Phone number<input className="x-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0803 123 4567" inputMode="tel" autoComplete="tel" /></label>
+        <label>Email (optional if you gave a phone)<input className="x-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+        <label>Password<PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} autoComplete="new-password" /></label>
+        <span className="x-hint">At least 8 characters.</span>
+        <label className="x-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the terms and privacy policy</label>
+        {err && <div className="x-err">{err}</div>}
+        <button className="x-btn x-btn--accent x-btn--block" disabled={busy}><IconUserPlus width="18" height="18" /> {busy ? 'Please wait...' : 'Start watching'}</button>
+        <Link href="/" className="x-guest">Continue as guest</Link>
+      </form>
+    </div>
   );
 }
 

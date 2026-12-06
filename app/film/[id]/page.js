@@ -1,63 +1,101 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sql } from '@/lib/db';
-import { getUser, hasAccess } from '@/lib/auth';
+import { getUser, hasAccess, isVip } from '@/lib/auth';
 import PayButton from '@/components/PayButton';
+import Poster from '@/components/Poster';
+import ShareButton from '@/components/ShareButton';
+import SaveButton from '@/components/SaveButton';
+import { Row } from '@/components/FilmCard';
+import { PriceBadge } from '@/components/Badges';
+import { IconPlay, IconPlayOutline, IconCrown, IconLock, IconTicket, IconTv, IconFilm } from '@/components/Icons';
 import { naira } from '@/lib/config';
+import { posterOf, backdropOf, isSeries, isFree } from '@/lib/films';
+import { getNewCutoff } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
 
 export default async function FilmPage({ params }) {
-  const rows = await sql`SELECT * FROM films WHERE id = ${Number(params.id)}`;
+  const id = Number(params.id);
+  if (!Number.isInteger(id)) notFound();
+  const rows = await sql`SELECT * FROM films WHERE id = ${id}`;
   const film = rows[0];
   if (!film) notFound();
 
-  const user = await getUser();
+  const series = isSeries(film);
+  const [user, newCutoff, more] = await Promise.all([
+    getUser(),
+    getNewCutoff(),
+    series
+      ? sql`SELECT * FROM films WHERE id <> ${film.id} AND genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 12`
+      : sql`SELECT * FROM films WHERE id <> ${film.id} AND (genre IS NULL OR genre !~* 'series') ORDER BY (studio IS NOT DISTINCT FROM ${film.studio}) DESC, created_at DESC, id DESC LIMIT 12`,
+  ]);
   const unlocked = await hasAccess(user, film);
+  const kicker = [film.studio && `Fassarar ${film.studio}`, film.genre].filter(Boolean).join(' · ');
+  const isNew = newCutoff != null && film.id > newCutoff;
 
   return (
-    <>
-      <section className="hero" style={{ minHeight: 220 }}>
-        {(film.backdrop_url || film.poster_url) && <img src={film.backdrop_url || film.poster_url} alt="" />}
-        <div className="shade" />
-        <div className="content" style={{ minHeight: 220, alignItems: 'center', justifyContent: 'center' }}>
-          <Link href={unlocked ? `/watch/${film.id}` : '#buy'} className="btn" style={{ borderRadius: 999, width: 72, height: 72, fontSize: 28 }}>▶</Link>
+    <div className="x-view" style={{ paddingTop: 0 }}>
+      {unlocked ? (
+        <div className="x-back">
+          <Poster src={backdropOf(film)} title={film.title} alt="" eager />
+          <Link href={`/watch/${film.id}`} className="x-play" aria-label={`Play ${film.title}`} prefetch={false}><IconPlay /></Link>
         </div>
-      </section>
+      ) : (
+        <div className="x-unlock" id="buy">
+          <Poster src={backdropOf(film)} title="" alt="" eager />
+          <div className="x-unlock__copy">
+            <IconLock className="x-unlock__lock" />
+            <h2>Unlock to watch</h2>
+            <p>Unlock the full {series ? 'episode' : 'film'} to keep watching.</p>
+            <div className="x-unlock__acts">
+              <PayButton kind="film" filmId={film.id} className="x-btn x-btn--accent"><IconTicket width="18" height="18" /> Buy {naira(film.price)}</PayButton>
+              <Link href="/vip" className="x-btn x-btn--gold"><IconCrown width="18" height="18" /> Get VIP</Link>
+            </div>
+          </div>
+        </div>
+      )}
 
-      <div className="detail-top">
-        <div className="poster" style={{ position: 'relative' }}>{film.poster_url ? <img src={film.poster_url} alt={film.title} /> : <div className="name-poster"><span>{film.title}</span>{film.genre && <small>{film.genre}</small>}</div>}</div>
-        <div>
-          <div className="kicker">{[film.studio && `Fassarar ${film.studio}`, film.genre].filter(Boolean).join(' · ')}</div>
-          <h1 style={{ margin: '6px 0' }}>{film.title}</h1>
-          {film.original_title && <div className="muted">Original title: {film.original_title}</div>}
-          <div className="muted">{[film.duration, 'HD', film.year].filter(Boolean).join(' · ')}</div>
-          <div className="badges" style={{ marginTop: 10 }}>
-            <span className={`badge ${Number(film.price) === 0 ? 'free' : 'orange'}`}>{naira(film.price)}</span>
-            {film.genre && <span className="badge">{film.genre}</span>}
+      <div className="x-dhead">
+        <div className="x-poster"><Poster src={posterOf(film)} title={film.title} sub={film.genre} eager /></div>
+        <div className="x-dhead__body">
+          {kicker && <div className="x-kicker">{kicker}</div>}
+          <h1>{film.title}</h1>
+          {film.original_title && <p>Original title: {film.original_title}</p>}
+          <p>{[film.duration, 'HD', film.year].filter(Boolean).join(' · ')}</p>
+          <div className="x-badges">
+            <PriceBadge film={film} />
+            {isNew && <span className="x-badge">New</span>}
+            {film.genre && <span className="x-badge x-badge--line">{film.genre}</span>}
           </div>
         </div>
       </div>
 
-      <div id="buy" style={{ margin: '20px 0' }}>
+      <div className="x-acts">
+        <SaveButton id={film.id} />
+        <ShareButton title={film.title} />
         {unlocked ? (
-          <Link href={`/watch/${film.id}`} className="btn block">▶ Watch now</Link>
+          <Link href={`/watch/${film.id}`} className="x-act" prefetch={false}><IconPlayOutline />{isFree(film) ? 'Watch free' : 'Watch'}</Link>
         ) : (
-          <>
-            <PayButton kind="film" filmId={film.id}>Pay {naira(film.price)} to watch</PayButton>
-            <p className="muted" style={{ textAlign: 'center' }}>
-              Or <Link href="/vip" style={{ color: 'var(--orange-dark)', fontWeight: 700 }}>get VIP</Link> and watch every film.
-            </p>
-          </>
+          <Link href="/vip" className="x-act"><IconCrown />{isVip(user) ? 'VIP active' : 'VIP'}</Link>
         )}
       </div>
 
-      <div className="info">
-        {film.studio && <div><span>Dubbed by</span><span>{film.studio}</span></div>}
+      {unlocked && (
+        <Link href={`/watch/${film.id}`} className="x-btn x-btn--accent x-btn--block" prefetch={false}>
+          <IconPlayOutline width="18" height="18" /> Watch now
+        </Link>
+      )}
+
+      <div className="x-info">
+        {film.studio && <div><span>Dubbed by</span><Link href={`/movies?studio=${encodeURIComponent(film.studio)}`} prefetch={false}>{film.studio}</Link></div>}
         {film.original_title && <div><span>Original</span><span>{film.original_title}</span></div>}
-        {film.actors && <div><span>Actors</span><span>{film.actors}</span></div>}
+        {film.actors && <div><span>Actors</span><span className="x-accent">{film.actors}</span></div>}
+        <div><span>Type</span><span>{series ? 'Series' : 'Film'}</span></div>
       </div>
-      {film.description && <p>{film.description}</p>}
-    </>
+      {film.description && <p className="x-desc">{film.description}</p>}
+
+      <Row icon={series ? IconTv : IconFilm} title={series ? 'More series' : 'More films'} films={more} newCutoff={newCutoff} />
+    </div>
   );
 }

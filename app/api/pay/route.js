@@ -5,7 +5,8 @@ import { getUser } from '@/lib/auth';
 import { initializePayment } from '@/lib/paystack';
 import { VIP_PLANS } from '@/lib/config';
 
-// Body: { kind: 'film', filmId } or { kind: 'vip', plan: 'weekly' | 'monthly' }
+// Body: { kind: 'film', filmId } or { kind: 'vip', plan: 'weekly' | 'monthly' | 'yearly' }
+// VIP amounts come from VIP_PLANS (Naira); initializePayment sends kobo: 80000 / 150000 / 1500000.
 export async function POST(req) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: 'login' }, { status: 401 });

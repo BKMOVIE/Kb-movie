@@ -3,6 +3,7 @@
 CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   phone         TEXT UNIQUE,
+  full_name     TEXT,
   email         TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   is_admin      BOOLEAN NOT NULL DEFAULT FALSE,

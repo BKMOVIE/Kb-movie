@@ -1,35 +1,67 @@
 import './globals.css';
-import Header from '@/components/Header';
+import Header, { Logo } from '@/components/Header';
+import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
+import { IconWhatsApp, IconGooglePlay } from '@/components/Icons';
 import { getUser } from '@/lib/auth';
-import { SITE_NAME, WHATSAPP } from '@/lib/config';
+import { SITE_NAME, WHATSAPP, STUDIOS, PLAY_STORE_URL } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: `${SITE_NAME} — Hausa and Indian films`,
-  description: 'Watch Indian films dubbed in Hausa by Algaita, Sultan, Yusuf Zamani, Fikira, Mega and more.',
+  title: `${SITE_NAME} - Indian films dubbed in Hausa`,
+  description: 'Watch Indian films and series dubbed in Hausa by Algaita, Sultan, Yusuf Zamani, Fikira, Mega and more.',
 };
+
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#F26A1B' };
+
+// Applies the saved theme before first paint so there is no flash.
+const themeScript = `try{var t=localStorage.getItem('bk-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 
 export default async function RootLayout({ children }) {
   const user = await getUser();
   return (
-    <html lang="en">
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" />
+        <link rel="preconnect" href="https://vz-4b3c1b70-990.b-cdn.net" />
+      </head>
       <body>
-        <Header user={user} />
-        <main className="wrap">{children}</main>
-        <footer className="footer">
-          <div className="wrap">
-            <strong>{SITE_NAME}</strong> — Your home for Hausa and Indian films.
-            <br />
-            WhatsApp: <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener">0810 070 4760</a>
-            <br />© {new Date().getFullYear()} {SITE_NAME}
-          </div>
-        </footer>
-        <a className="whatsapp" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener" aria-label="WhatsApp">
-          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.2z"/></svg>
-        </a>
+        <div className="x-app">
+          <Header user={user} />
+          <main>{children}</main>
+          <footer className="x-foot">
+            <Logo footer />
+            <p className="x-foot__tag">Your home for Hausa and Indian films</p>
+            {PLAY_STORE_URL && (
+              <a className="x-play-badge" href={PLAY_STORE_URL} target="_blank" rel="noopener">
+                <IconGooglePlay /><span><small>GET IT ON</small>Google Play</span>
+              </a>
+            )}
+            <div className="x-foot__cols">
+              <div>
+                <h4>Watch</h4>
+                <Link href="/movies">Movies</Link>
+                <Link href="/series">Series</Link>
+                <Link href="/vip">VIP</Link>
+                <Link href="/library">Library</Link>
+              </div>
+              <div>
+                <h4>Studios</h4>
+                {STUDIOS.map((s) => <Link key={s} href={`/movies?studio=${encodeURIComponent(s)}`} prefetch={false}>{s}</Link>)}
+              </div>
+            </div>
+            <p className="x-foot__copy">
+              <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener">WhatsApp: 0810 070 4760</a>
+              <br />&copy; {new Date().getFullYear()} {SITE_NAME}
+            </p>
+          </footer>
+        </div>
         <BottomNav user={user} />
+        <a className="x-wa" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><IconWhatsApp /></a>
       </body>
     </html>
   );

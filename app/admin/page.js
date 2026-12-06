@@ -23,7 +23,7 @@ export default async function Admin() {
   const s = stats[0];
 
   return (
-    <>
+    <div className="x-view x-admin">
       <h1 className="page-title">Admin</h1>
       <p className="lead">
         Revenue {naira(s.revenue)} · {s.sales} paid sales · {s.today} in the last 24 hours
@@ -48,6 +48,6 @@ export default async function Admin() {
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 }

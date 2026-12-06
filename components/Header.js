@@ -1,36 +1,28 @@
 import Link from 'next/link';
-import { isVip } from '@/lib/auth';
+import ThemeToggle from './ThemeToggle';
+import { IconSearch, IconCrown, LogoMark } from './Icons';
 
-export function Logo() {
+export function Logo({ footer }) {
   return (
-    <Link href="/" className="logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#f26a1b" strokeWidth="2.6" strokeLinejoin="round">
-        <path d="M6 4l14 8-14 8z" />
-      </svg>
-      BK <span>Movie</span>
+    <Link href="/" className={footer ? 'x-logo x-logo--foot' : 'x-logo'}>
+      <LogoMark className="x-logo__mark" />
+      <span>BK <em>Movie</em></span>
     </Link>
   );
 }
 
 export default function Header({ user }) {
   return (
-    <header className="header">
-      <div className="wrap">
-        <Logo />
-        <div className="spacer" />
-        <Link href="/movies" className="icon-btn" aria-label="Search">🔍</Link>
-        <Link href="/vip" className="icon-btn crown" aria-label="VIP">👑</Link>
-        {user ? (
-          <>
-            {user.is_admin && <Link href="/admin" className="btn light">Admin</Link>}
-            <form action="/api/auth/logout" method="post">
-              <button className="btn">{isVip(user) ? 'VIP · ' : ''}Log out</button>
-            </form>
-          </>
-        ) : (
-          <Link href="/login" className="btn">Log in</Link>
-        )}
-      </div>
+    <header className="x-top">
+      <Logo />
+      <Link href="/movies?focus=1" className="x-icon" aria-label="Search"><IconSearch /></Link>
+      <ThemeToggle />
+      <Link href="/vip" className="x-crownbtn" aria-label="VIP"><IconCrown /></Link>
+      {user ? (
+        <Link href="/library" className="x-btn x-btn--accent">Account</Link>
+      ) : (
+        <Link href="/login" className="x-btn x-btn--accent">Log in</Link>
+      )}
     </header>
   );
 }

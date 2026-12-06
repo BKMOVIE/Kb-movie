@@ -34,20 +34,20 @@ function Waiting() {
   }, [reference, router]);
 
   const msg = {
-    checking: ['⏳ Confirming your payment…', 'This usually takes a few seconds. Please keep this page open.'],
-    paid: ['✅ Payment confirmed!', 'Opening your film now…'],
-    failed: ['❌ Payment not completed', 'No money was taken for this film. Please try again.'],
-    slow: ['⏳ Still confirming', 'Paystack has not confirmed yet. Refresh this page in a minute, or contact us on WhatsApp with your reference.'],
+    checking: ['Confirming your payment', 'This usually takes a few seconds. Please keep this page open.'],
+    paid: ['Payment confirmed', 'Opening your film now.'],
+    failed: ['Payment not completed', 'No money was taken for this film. Please try again.'],
+    slow: ['Still confirming', 'Paystack has not confirmed yet. Refresh this page in a minute, or contact us on WhatsApp with your reference.'],
     missing: ['Something went wrong', 'No payment reference was found.'],
   }[state];
 
   return (
-    <div className="form-card" style={{ textAlign: 'center' }}>
+    <div className="x-view"><div className="x-empty">
       <h2>{msg[0]}</h2>
-      <p className="muted">{msg[1]}</p>
-      {reference && <p className="muted">Reference: {reference}</p>}
-      {state !== 'checking' && state !== 'paid' && <Link href="/" className="btn">Back home</Link>}
-    </div>
+      <p>{msg[1]}</p>
+      {reference && <p>Reference: {reference}</p>}
+      {state !== 'checking' && state !== 'paid' && <Link href="/" className="x-btn x-btn--accent" style={{ marginTop: 16 }}>Back home</Link>}
+    </div></div>
   );
 }
 

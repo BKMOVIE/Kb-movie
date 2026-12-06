@@ -1,21 +1,47 @@
 import Link from 'next/link';
-import { naira } from '@/lib/config';
+import Poster from './Poster';
+import SectionHead from './Section';
+import { PriceBadge } from './Badges';
+import { IconSparkle } from './Icons';
+import { posterOf, backdropOf, isNewFilm, isSeries } from '@/lib/films';
 
-const isNew = (f) => Date.now() - new Date(f.created_at).getTime() < 14 * 24 * 3600 * 1000;
+const subOf = (f) => f.studio || (isSeries(f) ? 'Series' : f.genre) || '';
 
-export default function FilmCard({ film }) {
-  const free = Number(film.price) === 0;
+export default function FilmCard({ film, newCutoff }) {
   return (
-    <Link href={`/film/${film.id}`} className="card">
-      <div className="poster">
-        {film.poster_url ? <img src={film.poster_url} alt={film.title} loading="lazy" /> : <div className="name-poster"><span>{film.title}</span>{film.genre && <small>{film.genre}</small>}</div>}
-        <div className="badges">
-          <span className={`badge ${free ? 'free' : ''}`}>{naira(film.price)}</span>
-          {isNew(film) && <span className="badge orange">New</span>}
-        </div>
+    <Link href={`/film/${film.id}`} className="x-card" prefetch={false}>
+      <div className="x-poster">
+        <Poster src={posterOf(film)} title={film.title} sub={film.genre} />
+        <span className="x-tl"><PriceBadge film={film} /></span>
+        {isNewFilm(film, newCutoff) && <span className="x-badge x-tr">New</span>}
       </div>
-      <div className="title">{film.title}</div>
-      <div className="sub">{film.studio || film.genre || ' '}</div>
+      <h3>{film.title}</h3>
+      <p>{subOf(film) || '\u00a0'}</p>
     </Link>
+  );
+}
+
+// Wide landscape card used by "Picks for you".
+export function WideCard({ film }) {
+  const where = film.studio || film.genre;
+  return (
+    <Link href={`/film/${film.id}`} className="x-wide" prefetch={false}>
+      <Poster src={backdropOf(film)} title={film.title} sub={film.genre} alt="" />
+      <span className="x-wide__tl"><PriceBadge film={film} /></span>
+      <div className="x-wide__copy">
+        <h3>{film.title}</h3>
+        {where && <p><IconSparkle />Popular in {where}</p>}
+      </div>
+    </Link>
+  );
+}
+
+export function Row({ title, icon, films, more, newCutoff }) {
+  if (!films?.length) return null;
+  return (
+    <>
+      <SectionHead icon={icon} title={title} more={more} />
+      <div className="x-row">{films.map((f) => <FilmCard key={f.id} film={f} newCutoff={newCutoff} />)}</div>
+    </>
   );
 }
