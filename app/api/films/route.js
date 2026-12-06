@@ -14,8 +14,8 @@ export async function GET(req) {
   const order = new Map(ids.map((id, i) => [id, i]));
   rows.sort((a, b) => order.get(a.id) - order.get(b.id));
   // video_url is reduced to its thumbnail so the player link is never exposed here
-  const { bunnyThumb } = await import('@/lib/films');
+  const { posterOf } = await import('@/lib/films');
   return NextResponse.json({
-    films: rows.map(({ video_url, ...f }) => ({ ...f, poster_url: f.poster_url || bunnyThumb(video_url) })),
+    films: rows.map(({ video_url, ...f }) => ({ ...f, poster_url: posterOf({ ...f, video_url }) })),
   });
 }

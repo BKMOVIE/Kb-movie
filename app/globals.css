@@ -564,3 +564,7 @@ body { letter-spacing: 0; word-spacing: 0.08em; }
 .x-btn, .x-card h3, .x-card p, .x-wide__copy p, .x-sub, .x-bnav a, .x-badge { letter-spacing: 0; }
 h1, h2, h3, h4, .x-logo { letter-spacing: -0.01em; }
 .x-slide__copy h2 { letter-spacing: -0.015em; }
+
+/* Real posters (2:3) also fill the landscape hero, picks and backdrops: crop from the top so faces/titles stay in view. */
+.x-slide img, .x-wide > img, .x-back img, .x-unlock img { object-fit: cover; object-position: center top; }
+.x-poster > img { object-position: center top; }
