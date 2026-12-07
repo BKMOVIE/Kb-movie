@@ -11,6 +11,6 @@ export async function GET() {
   try {
     return NextResponse.json(await getAppVersion(), { headers: HEADERS });
   } catch {
-    return NextResponse.json({ versionCode: 3, versionName: '1.2', apkUrl: 'https://bkmovie.vercel.app/app/BKMovie.apk', notes: 'Sabon logo da gyare-gyare', force: false }, { headers: HEADERS });
+    return NextResponse.json({ versionCode: 4, versionName: '1.3', apkUrl: 'https://bkmovie.vercel.app/app/BKMovie.apk', notes: 'Sabon logo', force: false }, { headers: HEADERS });
   }
 }

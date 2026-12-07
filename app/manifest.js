@@ -5,7 +5,7 @@ export default function manifest() {
     description: 'Indian films and series dubbed in Hausa.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#121417',
+    background_color: '#FFFFFF',
     theme_color: '#F2620F',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
