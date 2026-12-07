@@ -57,9 +57,16 @@ export default async function Films({ searchParams }) {
               <b>{displayTitle(f)}</b>
               <span>{[titleCase(f.studio), f.genre].filter(Boolean).join(' · ') || 'No studio'}</span>
               <span>{naira(f.price)} · {f.views} views · {f.buyers} bought{f.is_hidden ? ' · ' : ''}{f.is_hidden && <em className="a-pill a-pill--failed">Hidden</em>}</span>
+              {f.nig_push_ok != null && (
+                <span title={f.nig_push_note || ''}>
+                  <em className={`a-pill ${f.nig_push_ok ? 'a-pill--paid' : 'a-pill--failed'}`}>{f.nig_push_ok ? 'Nigfilm: an tura' : 'Nigfilm: kuskure'}</em>
+                  {!f.nig_push_ok && f.nig_push_note ? ` ${f.nig_push_note}` : ''}
+                </span>
+              )}
               <div className="a-film__acts">
                 <Link href={`/admin/films/${f.id}`} className="x-btn a-btn-sm" prefetch={false}>Edit</Link>
                 <ActButton url="/api/admin/films" method="PUT" body={{ id: f.id, toggleHidden: !f.is_hidden }} className="x-btn a-btn-sm">{f.is_hidden ? 'Show' : 'Hide'}</ActButton>
+                <ActButton url="/api/admin/nigpush" body={{ id: f.id }} className="x-btn a-btn-sm">Tura zuwa Nigfilm</ActButton>
                 <DeleteFilm id={f.id} title={displayTitle(f)} />
               </div>
             </div>

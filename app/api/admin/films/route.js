@@ -5,6 +5,16 @@ import { embedUrl, deleteBunnyVideo } from '@/lib/bunny';
 import { bunnyVideoId } from '@/lib/films';
 import { imageIdFromUrl } from '@/lib/images';
 import { getBunny } from '@/lib/settings';
+import { pushFilm, hideDeleted } from '@/lib/nigpush';
+
+export const maxDuration = 60;
+
+// Mirror a change to the old Nigfilm DB (Telegram bot). Never blocks or fails the BK save.
+async function nig(fn) {
+  try { const r = await fn(); return r ? { ok: !!r.ok, note: r.note } : null; }
+  catch (e) { return { ok: false, note: 'kuskure' }; }
+}
+const nigMsg = (n) => (n ? (n.ok ? 'Nigfilm: an tura' : `Nigfilm: kuskure (${n.note})`) : undefined);
 
 const deny = () => NextResponse.json({ error: 'Admins only' }, { status: 403 });
 
@@ -51,8 +61,11 @@ export async function POST(req) {
                        price, poster_url, backdrop_url, video_url, is_featured, is_hidden)
     VALUES (${f.title}, ${f.original_title}, ${f.studio}, ${f.genre}, ${f.year}, ${f.duration}, ${f.actors},
             ${f.description}, ${f.price}, ${f.poster_url}, ${f.poster_url}, ${video_url}, ${f.is_featured}, ${f.is_hidden})
-    RETURNING id`;
-  return NextResponse.json({ id: rows[0].id });
+    RETURNING *`;
+  const vid = bunnyVideoId(video_url);
+  if (vid) await sql`DELETE FROM deleted_videos WHERE vid = ${vid.toLowerCase()}`;
+  const n = await nig(() => pushFilm(rows[0], { mode: 'create' }));
+  return NextResponse.json({ id: rows[0].id, nigfilm: n, message: nigMsg(n) });
 }
 
 // Edit a film: PUT { id, ...fields }, or quick toggle PUT { id, is_hidden }
@@ -61,23 +74,25 @@ export async function PUT(req) {
   const body = await req.json();
   const id = Number(body.id);
   if (body.toggleHidden !== undefined) {
-    await sql`UPDATE films SET is_hidden = ${!!body.toggleHidden} WHERE id = ${id}`;
-    return NextResponse.json({ ok: true });
+    const r = await sql`UPDATE films SET is_hidden = ${!!body.toggleHidden} WHERE id = ${id} RETURNING *`;
+    const n = r[0] ? await nig(() => pushFilm(r[0], { mode: 'hide' })) : null;
+    return NextResponse.json({ ok: true, nigfilm: n, message: nigMsg(n) });
   }
   const f = clean(body);
   const video_url = await videoUrlFrom(body);
   if (!f.title || !video_url) return NextResponse.json({ error: 'Title and video are required.' }, { status: 400 });
-  const old = await sql`SELECT poster_url, backdrop_url FROM films WHERE id = ${id}`;
+  const old = await sql`SELECT * FROM films WHERE id = ${id}`;
   if (!old[0]) return NextResponse.json({ error: 'Film not found' }, { status: 404 });
   // Keep the old backdrop unless it was just the old poster.
   const backdrop = !old[0].backdrop_url || old[0].backdrop_url === old[0].poster_url ? f.poster_url : old[0].backdrop_url;
-  await sql`
+  const upd = await sql`
     UPDATE films SET title = ${f.title}, original_title = ${f.original_title}, studio = ${f.studio}, genre = ${f.genre},
       year = ${f.year}, duration = ${f.duration}, actors = ${f.actors}, description = ${f.description}, price = ${f.price},
       poster_url = ${f.poster_url}, backdrop_url = ${backdrop}, video_url = ${video_url},
       is_featured = ${f.is_featured}, is_hidden = ${f.is_hidden}
-    WHERE id = ${id}`;
-  return NextResponse.json({ ok: true });
+    WHERE id = ${id} RETURNING *`;
+  const n = upd[0] ? await nig(() => pushFilm(upd[0], { mode: 'edit', prev: old[0] })) : null;
+  return NextResponse.json({ ok: true, nigfilm: n, message: nigMsg(n) });
 }
 
 // Delete: DELETE /api/admin/films?id=12[&video=1 to also delete the Bunny video]
@@ -86,10 +101,14 @@ export async function DELETE(req) {
   const q = new URL(req.url).searchParams;
   const id = Number(q.get('id'));
   const rows = await sql`DELETE FROM films WHERE id = ${id} RETURNING poster_url, video_url`;
+  let n = null;
   if (rows[0]) {
+    const vid = bunnyVideoId(rows[0].video_url);
+    if (vid) await sql`INSERT INTO deleted_videos (vid) VALUES (${vid.toLowerCase()}) ON CONFLICT (vid) DO UPDATE SET deleted_at = NOW()`;
+    n = await nig(() => hideDeleted(rows[0]));
     const img = imageIdFromUrl(rows[0].poster_url);
     if (img) await sql`DELETE FROM poster_images WHERE id = ${img}`;
     if (q.get('video') === '1') await deleteBunnyVideo(bunnyVideoId(rows[0].video_url));
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, nigfilm: n, message: nigMsg(n) });
 }

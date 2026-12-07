@@ -61,12 +61,12 @@ export default function FilmForm({ film, studios, genres }) {
       const { poster_preview, ...rest } = f;
       const body = { ...rest, video };
       if (editing) {
-        await api('/api/admin/films', 'PUT', { ...body, id: film.id });
-        setMsg({ ok: true, t: 'Saved. The site shows the changes now.' });
+        const d = await api('/api/admin/films', 'PUT', { ...body, id: film.id });
+        setMsg({ ok: true, t: `Saved. The site shows the changes now.${d.message ? ` ${d.message}.` : ''}` });
         router.refresh();
       } else {
         const d = await api('/api/admin/films', 'POST', body);
-        setMsg({ ok: true, t: `"${f.title}" is live on the site.` });
+        setMsg({ ok: true, t: `"${f.title}" is live on the site.${d.message ? ` ${d.message}.` : ''}` });
         router.push(`/admin/films/${d.id}?added=1`);
       }
     } catch (err) {
