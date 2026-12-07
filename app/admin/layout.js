@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
 import { AdminNav } from './ui';
+import { PendingUploads } from '@/components/UploadManager';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin - BK Movie' };
@@ -19,6 +20,7 @@ export default async function AdminLayout({ children }) {
   return (
     <div className="x-view a-wrap">
       <AdminNav />
+      <PendingUploads />
       {children}
     </div>
   );

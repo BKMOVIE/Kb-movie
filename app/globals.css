@@ -773,3 +773,23 @@ button.x-act { font-family: inherit; }
 .x-or { text-align: left; }
 .x-logo__icon { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 9px; }
 .x-logo--foot .x-logo__icon { width: 30px; height: 30px; flex-basis: 30px; }
+
+/* background video uploads (components/UploadManager.js) */
+.x-upchip { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; width: min(320px, calc(100vw - 96px)); display: grid; gap: 8px; }
+.x-upchip__row { background: var(--fill-primary-on, #fff); color: var(--text-primary); border: 1px solid var(--stroke-primary, #0000001a); border-radius: 14px; padding: 10px 12px; box-shadow: var(--hark-shadow); display: grid; gap: 6px; }
+.x-upchip__top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.x-upchip__top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.x-upchip__top span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.x-upchip__bar { height: 6px; border-radius: 3px; background: var(--fill-tertiary); overflow: hidden; }
+.x-upchip__bar div { height: 100%; background: var(--x-accent, #F2620F); transition: width .3s; }
+.x-upchip__row.is-done .x-upchip__bar div { background: var(--fill-system-green); }
+.x-upchip__row.is-error .x-upchip__bar div { background: #d93025; }
+.x-upchip small { font-size: 11.5px; color: var(--text-secondary); line-height: 1.35; }
+.x-upchip button { justify-self: start; border: 0; border-radius: 999px; padding: 6px 12px; background: var(--x-accent, #F2620F); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+.a-pendup { display: grid; gap: 10px; margin: 0 0 16px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, #F2C230 16%, transparent); }
+.a-pendup__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.a-pendup__row b { display: block; font-size: 14px; }
+.a-pendup__row span { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.a-pendup__acts { display: flex; gap: 8px; }
+.a-pendup .a-help { margin: 0; }
+.a-picked { font-size: 13px; margin: 6px 0 0; overflow-wrap: anywhere; }

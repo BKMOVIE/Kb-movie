@@ -1,23 +1,39 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, uploadImage } from '../ui';
+import { useUploads, nativeUploader, fmtSize } from '@/components/UploadManager';
 
 const blank = { title: '', original_title: '', description: '', studio: '', genre: '', year: '', duration: '', actors: '', price: 200, free: false, poster_url: '', video: '', is_featured: false, is_hidden: false };
 
 // Add / edit a film. Poster is resized in the browser and stored in the database.
 // Video: paste a Bunny video id, or upload a file straight to Bunny Stream (TUS, resumable).
+// Upload flow: the film is saved FIRST (a new film as a hidden draft with its Bunny video created up front),
+// then the global upload manager uploads in the background (native service in the Android app) and
+// upload-done makes the film live with the visibility chosen here.
 export default function FilmForm({ film, studios, genres }) {
   const editing = !!film?.id;
   const [f, setF] = useState(film ? { ...blank, ...film, free: Number(film.price) === 0 } : blank);
   const [videoMode, setVideoMode] = useState(editing ? 'id' : 'upload');
   const [videoFile, setVideoFile] = useState(null);
-  const [progress, setProgress] = useState(null);
+  const [picked, setPicked] = useState(null); // Android app: { uri, name, size } from BKApp.pickVideo
+  const [native, setNative] = useState(false);
+  const uploads = useUploads();
   const [posterBusy, setPosterBusy] = useState(false);
   const [preview, setPreview] = useState(film?.poster_preview || '');
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const uploading = editing && film.upload_status === 'uploading';
+
+  useEffect(() => {
+    const app = nativeUploader();
+    setNative(!!app && typeof app.pickVideo === 'function');
+    const onPick = (e) => { const d = e.detail || {}; if (d.uri) setPicked(d); };
+    window.addEventListener('bkapp-video-picked', onPick);
+    return () => window.removeEventListener('bkapp-video-picked', onPick);
+  }, []);
+
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
   async function onPoster(e) {
@@ -29,43 +45,36 @@ export default function FilmForm({ film, studios, genres }) {
     setPosterBusy(false);
   }
 
-  async function uploadVideo() {
-    const t = await api('/api/admin/bunny-upload', 'POST', { title: f.title });
-    const { Upload } = await import('tus-js-client');
-    await new Promise((resolve, reject) => {
-      const up = new Upload(videoFile, {
-        endpoint: t.endpoint,
-        retryDelays: [0, 3000, 5000, 10000, 20000, 60000],
-        chunkSize: 50 * 1024 * 1024,
-        headers: { AuthorizationSignature: t.signature, AuthorizationExpire: String(t.expiration), VideoId: t.videoId, LibraryId: t.libraryId },
-        metadata: { filetype: videoFile.type || 'video/mp4', title: f.title },
-        onError: (err) => reject(new Error(`Video upload failed: ${err.message || err}`)),
-        onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
-        onSuccess: resolve,
-      });
-      up.findPreviousUploads().then((prev) => { if (prev.length) up.resumeFromPreviousUpload(prev[0]); up.start(); });
-    });
-    return t.videoId;
-  }
-
   async function submit(e) {
     e.preventDefault();
     setMsg(null);
     if (!f.title.trim()) return setMsg({ ok: false, t: 'Title is required.' });
-    if (videoMode === 'upload' && !videoFile && !editing) return setMsg({ ok: false, t: 'Choose a video file, or switch to Bunny video id.' });
+    const hasFile = videoMode === 'upload' && (native ? !!picked : !!videoFile);
+    if (videoMode === 'upload' && !hasFile && !editing) return setMsg({ ok: false, t: native ? 'Zabi bidiyo da farko.' : 'Choose a video file, or switch to Bunny video id.' });
     if (videoMode === 'id' && !String(f.video).trim()) return setMsg({ ok: false, t: 'Paste the Bunny video id.' });
     setBusy(true);
     try {
-      let video = f.video;
-      if (videoMode === 'upload' && videoFile) video = await uploadVideo();
-      const { poster_preview, ...rest } = f;
-      const body = { ...rest, video };
+      const { poster_preview, upload_status, ...rest } = f;
+      const fileMeta = native ? { name: picked?.name, size: picked?.size } : { name: videoFile?.name, size: videoFile?.size };
+      const go = (info) => (native ? uploads.startNative(info, picked.uri) : uploads.startWeb(videoFile, info));
       if (editing) {
-        const d = await api('/api/admin/films', 'PUT', { ...body, id: film.id });
-        setMsg({ ok: true, t: `Saved. The site shows the changes now.${d.message ? ` ${d.message}.` : ''}` });
+        const d = await api('/api/admin/films', 'PUT', { ...rest, id: film.id });
+        if (hasFile) {
+          const info = await api(`/api/admin/films/${film.id}/upload`, 'POST', fileMeta);
+          await go(info);
+          setMsg({ ok: true, t: `An ajiye. Sabon video yana upload a baya${native ? ' (zai ci gaba ko ka fita daga app)' : ''}; tsohon video yana aiki har sai ya gama.` });
+          setVideoFile(null); setPicked(null);
+        } else {
+          setMsg({ ok: true, t: `Saved. The site shows the changes now.${d.message ? ` ${d.message}.` : ''}` });
+        }
         router.refresh();
+      } else if (hasFile) {
+        // Save the film first as a hidden draft, then upload in the background.
+        const d = await api('/api/admin/films', 'POST', { ...rest, upload: fileMeta });
+        await go(d.upload);
+        router.push(`/admin/films/${d.id}?uploading=1`);
       } else {
-        const d = await api('/api/admin/films', 'POST', body);
+        const d = await api('/api/admin/films', 'POST', { ...rest, video: f.video });
         setMsg({ ok: true, t: `"${f.title}" is live on the site.${d.message ? ` ${d.message}.` : ''}` });
         router.push(`/admin/films/${d.id}?added=1`);
       }
@@ -115,25 +124,33 @@ export default function FilmForm({ film, studios, genres }) {
           <button type="button" className={videoMode === 'upload' ? 'on' : ''} onClick={() => setVideoMode('upload')}>Upload file</button>
           <button type="button" className={videoMode === 'id' ? 'on' : ''} onClick={() => setVideoMode('id')}>Bunny video id</button>
         </div>
+        {uploading && <p className="a-note">Upload na wannan film bai kare ba tukuna. Duba saman shafin (Ci gaba / Soke).</p>}
         {videoMode === 'upload' ? (
-          <>
-            <input type="file" accept="video/*" onChange={(e) => setVideoFile(e.target.files?.[0] || null)} aria-label="Video file" />
-            <p className="a-help">{editing ? 'Choose a file only to replace the current video. ' : ''}Uploads straight to Bunny Stream. Keep this page open until it finishes.</p>
-          </>
+          native ? (
+            <>
+              <button type="button" className="x-btn a-btn-sm" onClick={() => window.BKApp.pickVideo()}>{picked ? 'Canza bidiyo' : 'Zabi bidiyo'}</button>
+              {picked && <p className="a-picked">{picked.name}{picked.size ? ` · ${fmtSize(picked.size)}` : ''}</p>}
+              <p className="a-help">{editing ? 'Zabi bidiyo kawai idan kana so ka canza wanda ke akwai. ' : ''}Upload zai ci gaba ko ka fita daga app. Za ka ga ci gaban a notification.</p>
+            </>
+          ) : (
+            <>
+              <input type="file" accept="video/*" onChange={(e) => setVideoFile(e.target.files?.[0] || null)} aria-label="Video file" />
+              <p className="a-help">{editing ? 'Choose a file only to replace the current video. ' : ''}Za a ajiye film din da farko (a boye), sannan upload ya gudana a baya: za ka iya zuwa wasu shafukan Admin. Idan ka rufe shafin, Admin zai nuna "Upload bai kare ba" don ka ci gaba.</p>
+            </>
+          )
         ) : (
           <>
             <input className="x-input" value={f.video || ''} onChange={set('video')} placeholder="e.g. 64432a3d-8d70-4282-9476-2c5b959692be" />
             <p className="a-help">From Bunny Stream: Library, video, copy the Video ID (or paste the embed link).</p>
           </>
         )}
-        {progress != null && <div className="a-progress"><div style={{ width: `${progress}%` }} /><span>{progress}%</span></div>}
       </div>
 
       <label className="x-check"><input type="checkbox" checked={f.is_featured} onChange={set('is_featured')} /> Show at the top of Home</label>
       <label className="x-check"><input type="checkbox" checked={f.is_hidden} onChange={set('is_hidden')} /> Hidden (not shown on the site)</label>
       {msg && <p className={msg.ok ? 'x-ok' : 'x-err'}>{msg.t}</p>}
       <button className="x-btn x-btn--accent x-btn--block" disabled={busy || posterBusy}>
-        {busy ? (progress != null && progress < 100 ? `Uploading video ${progress}%...` : 'Saving...') : editing ? 'Save changes' : 'Add film'}
+        {busy ? 'Saving...' : editing ? 'Save changes' : 'Add film'}
       </button>
     </form>
   );

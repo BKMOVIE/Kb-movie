@@ -4,6 +4,7 @@ import Header, { Logo } from '@/components/Header';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import PushSetup from '@/components/PushSetup';
+import UploadProvider from '@/components/UploadManager';
 import { IconWhatsApp, IconGooglePlay } from '@/components/Icons';
 import { getUser } from '@/lib/auth';
 import { unreadCount } from '@/lib/inbox';
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }) {
         <link rel="preconnect" href="https://vz-4b3c1b70-990.b-cdn.net" />
       </head>
       <body>
+        <UploadProvider enabled={!!user?.is_admin}>
         <div className="x-app">
           <Header user={user} unread={unread} />
           {user && <PushSetup web={!!fb?.vapidKey} />}
@@ -74,6 +76,7 @@ export default async function RootLayout({ children }) {
         </div>
         <BottomNav user={user} />
         <a className="x-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><IconWhatsApp /></a>
+        </UploadProvider>
       </body>
     </html>
   );

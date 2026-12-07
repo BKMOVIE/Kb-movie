@@ -56,7 +56,7 @@ export default async function Films({ searchParams }) {
             <div className="a-film__body">
               <b>{displayTitle(f)}</b>
               <span>{[titleCase(f.studio), f.genre].filter(Boolean).join(' · ') || 'No studio'}</span>
-              <span>{naira(f.price)} · {f.views} views · {f.buyers} bought{f.is_hidden ? ' · ' : ''}{f.is_hidden && <em className="a-pill a-pill--failed">Hidden</em>}</span>
+              <span>{naira(f.price)} · {f.views} views · {f.buyers} bought{f.is_hidden ? ' · ' : ''}{f.upload_status === 'uploading' ? <em className="a-pill">Ana upload</em> : f.is_hidden && <em className="a-pill a-pill--failed">Hidden</em>}</span>
               {f.nig_push_ok != null && (
                 <span title={f.nig_push_note || ''}>
                   <em className={`a-pill ${f.nig_push_ok ? 'a-pill--paid' : 'a-pill--failed'}`}>{f.nig_push_ok ? 'Nigfilm: an tura' : 'Nigfilm: kuskure'}</em>
