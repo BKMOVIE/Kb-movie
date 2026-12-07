@@ -14,10 +14,11 @@ export async function POST(req) {
   for (const [k, raw] of Object.entries(b.values || {})) {
     const f = fields.get(k);
     if (!f) continue;
+    if (f.toggle) { await saveSetting(k, raw === true || raw === '1' ? '1' : null); continue; }
     const v = String(raw ?? '').trim();
     if (f.secret && !v) continue;
     if (f.number && v && !(Number(v) > 0)) return NextResponse.json({ error: `${f.label} must be a number above 0.` }, { status: 400 });
-    if (f.textarea && v) {
+    if (f.json && v) {
       try { JSON.parse(v); } catch { return NextResponse.json({ error: `${f.label} is not valid JSON.` }, { status: 400 }); }
     }
     await saveSetting(k, v || null);

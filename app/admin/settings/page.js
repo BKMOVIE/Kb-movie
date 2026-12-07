@@ -8,7 +8,7 @@ export default async function Settings() {
   const env = firebaseEnvStatus();
   const fields = SETTING_FIELDS.map((f) => ({
     ...f,
-    value: f.secret ? '' : s[f.key] || '',
+    value: f.toggle ? s[f.key] === '1' : f.secret ? '' : s[f.key] || '',
     saved: f.secret ? mask(s[f.key]) : '',
     env: !!env[f.key],
   }));
