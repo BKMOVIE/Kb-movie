@@ -16,17 +16,17 @@ export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const [heroRows, latest, popular, series, newCutoff, studioCounts, user] = await Promise.all([
-    sql`SELECT * FROM films WHERE genre IS NULL OR genre !~* 'series' ORDER BY is_featured DESC, created_at DESC, id DESC LIMIT 5`,
-    sql`SELECT * FROM films WHERE genre IS NULL OR genre !~* 'series' ORDER BY created_at DESC, id DESC LIMIT 18`,
-    sql`SELECT * FROM films ORDER BY views DESC, id DESC LIMIT 12`,
-    sql`SELECT * FROM films WHERE genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 12`,
+    sql`SELECT * FROM visible_films WHERE genre IS NULL OR genre !~* 'series' ORDER BY is_featured DESC, created_at DESC, id DESC LIMIT 5`,
+    sql`SELECT * FROM visible_films WHERE genre IS NULL OR genre !~* 'series' ORDER BY created_at DESC, id DESC LIMIT 18`,
+    sql`SELECT * FROM visible_films ORDER BY views DESC, id DESC LIMIT 12`,
+    sql`SELECT * FROM visible_films WHERE genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 12`,
     getNewCutoff(),
     getStudioCounts(),
     getUser(),
   ]);
   const picks = latest.slice(0, 4);
   const newReleases = latest.slice(4);
-  const trending = await sql`SELECT * FROM films WHERE id <> ALL(${latest.map((f) => f.id)}) ORDER BY views DESC, created_at DESC, id DESC LIMIT 12`;
+  const trending = await sql`SELECT * FROM visible_films WHERE id <> ALL(${latest.map((f) => f.id)}) ORDER BY views DESC, created_at DESC, id DESC LIMIT 12`;
 
   const slides = await Promise.all(
     heroRows.map(async (f) => ({
@@ -61,7 +61,7 @@ export default async function Home() {
       <Row icon={IconTrend} title="Most watched this week" films={popular} more="/movies?sort=popular" newCutoff={newCutoff} />
       <Row icon={IconNew} title="New releases" films={newReleases} more="/movies" newCutoff={newCutoff} />
 
-      <VipCard plans={vipPlanList()} activeUntil={isVip(user) ? fmtDate(user.vip_until) : null} />
+      <VipCard plans={await vipPlanList()} activeUntil={isVip(user) ? fmtDate(user.vip_until) : null} />
 
       <SectionHead icon={IconMic} title="Dubbing studios" more="/movies" moreLabel="All studios" />
       <div className="x-studios">

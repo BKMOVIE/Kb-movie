@@ -3,26 +3,37 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import Header, { Logo } from '@/components/Header';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
+import PushSetup from '@/components/PushSetup';
 import { IconWhatsApp, IconGooglePlay } from '@/components/Icons';
 import { getUser } from '@/lib/auth';
-import { SITE_NAME, WHATSAPP, STUDIOS, PLAY_STORE_URL } from '@/lib/config';
+import { unreadCount } from '@/lib/inbox';
+import { getContact, getFirebaseWeb } from '@/lib/settings';
+import { SITE_NAME, STUDIOS, prettyPhone } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap', variable: '--font-jakarta' });
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap', variable: '--font-jakarta' });
 
 export const metadata = {
   title: `${SITE_NAME} - Indian films dubbed in Hausa`,
   description: 'Watch Indian films and series dubbed in Hausa by Algaita, Sultan, Yusuf Zamani, Fikira, Mega and more.',
+  applicationName: SITE_NAME,
+  icons: {
+    icon: [{ url: '/favicon.ico', sizes: '32x32 48x48' }, { url: '/favicon-48.png', sizes: '48x48', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: 'default' },
 };
 
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#F26A1B' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#F2620F' };
 
 // Applies the saved theme before first paint so there is no flash.
 const themeScript = `try{var t=localStorage.getItem('bk-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 
 export default async function RootLayout({ children }) {
-  const user = await getUser();
+  const [user, contact, fb] = await Promise.all([getUser(), getContact(), getFirebaseWeb()]);
+  const unread = user ? await unreadCount(user).catch(() => 0) : 0;
+  const wa = contact.whatsapp;
   return (
     <html lang="en" data-theme="light" className={jakarta.variable} suppressHydrationWarning>
       <head>
@@ -31,13 +42,14 @@ export default async function RootLayout({ children }) {
       </head>
       <body>
         <div className="x-app">
-          <Header user={user} />
+          <Header user={user} unread={unread} />
+          {user && <PushSetup web={!!fb?.vapidKey} />}
           <main>{children}</main>
           <footer className="x-foot">
             <Logo footer />
             <p className="x-foot__tag">Your home for Hausa and Indian films</p>
-            {PLAY_STORE_URL && (
-              <a className="x-play-badge" href={PLAY_STORE_URL} target="_blank" rel="noopener">
+            {contact.playStoreUrl && (
+              <a className="x-play-badge" href={contact.playStoreUrl} target="_blank" rel="noopener">
                 <IconGooglePlay /><span><small>GET IT ON</small>Google Play</span>
               </a>
             )}
@@ -55,13 +67,13 @@ export default async function RootLayout({ children }) {
               </div>
             </div>
             <p className="x-foot__copy">
-              <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener">WhatsApp: 0810 070 4760</a>
+              <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener">WhatsApp: {prettyPhone(wa)}</a>
               <br />&copy; {new Date().getFullYear()} {SITE_NAME}
             </p>
           </footer>
         </div>
         <BottomNav user={user} />
-        <a className="x-wa" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><IconWhatsApp /></a>
+        <a className="x-wa" href={`https://wa.me/${wa}`} target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><IconWhatsApp /></a>
       </body>
     </html>
   );

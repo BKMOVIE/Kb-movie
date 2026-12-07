@@ -14,7 +14,9 @@ export default async function Watch({ params }) {
   if (!film) notFound();
 
   const user = await getUser();
-  if (!(await hasAccess(user, film))) redirect(`/film/${film.id}#buy`);
+  const ok = await hasAccess(user, film);
+  if (film.is_hidden && !user?.is_admin && !(ok && Number(film.price) > 0)) notFound();
+  if (!ok) redirect(`/film/${film.id}#buy`);
 
   await sql`UPDATE films SET views = views + 1 WHERE id = ${film.id}`;
 

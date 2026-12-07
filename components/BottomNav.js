@@ -9,10 +9,10 @@ export default function BottomNav({ user }) {
     { href: '/', label: 'Home', Icon: IconHome, on: path === '/' },
     { href: '/movies', label: 'Movies', Icon: IconFilm, on: path.startsWith('/movies') },
     { href: '/series', label: 'Series', Icon: IconTv, on: path.startsWith('/series') },
-    { href: '/library', label: 'Library', Icon: IconBookmark, on: path.startsWith('/library') && !user },
+    { href: '/library', label: 'Library', Icon: IconBookmark, on: path.startsWith('/library') },
     user
-      ? { href: '/library', label: 'Account', Icon: IconUser, on: path.startsWith('/library'), key: 'acc' }
-      : { href: '/login', label: 'Log in', Icon: IconUser, on: path.startsWith('/login') || path.startsWith('/register') },
+      ? { href: '/profile', label: 'Account', Icon: IconUser, on: path.startsWith('/profile') || path.startsWith('/inbox'), key: 'acc' }
+      : { href: '/login', label: 'Log in', Icon: IconUser, on: path.startsWith('/login') || path.startsWith('/register') || path.startsWith('/forgot') },
   ];
   return (
     <nav className="x-bnav" aria-label="Main">

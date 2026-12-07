@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sql } from '@/lib/db';
-import { getUser, hasAccess, isVip } from '@/lib/auth';
+import { getUser, hasAccess } from '@/lib/auth';
 import PayButton from '@/components/PayButton';
 import Poster from '@/components/Poster';
 import ShareButton from '@/components/ShareButton';
 import SaveButton from '@/components/SaveButton';
+import DownloadButton from '@/components/DownloadButton';
 import { Row } from '@/components/FilmCard';
 import { PriceBadge } from '@/components/Badges';
 import { IconPlay, IconPlayOutline, IconCrown, IconLock, IconTicket, IconTv, IconFilm } from '@/components/Icons';
-import { naira } from '@/lib/config';
+import { naira, STUDIOS } from '@/lib/config';
 import { posterOf, backdropOf, isSeries, isFree, displayTitle } from '@/lib/films';
 import { getNewCutoff } from '@/lib/queries';
 
@@ -27,11 +28,23 @@ export default async function FilmPage({ params }) {
     getUser(),
     getNewCutoff(),
     series
-      ? sql`SELECT * FROM films WHERE id <> ${film.id} AND genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 12`
-      : sql`SELECT * FROM films WHERE id <> ${film.id} AND (genre IS NULL OR genre !~* 'series') ORDER BY (studio IS NOT DISTINCT FROM ${film.studio}) DESC, created_at DESC, id DESC LIMIT 12`,
+      ? sql`SELECT * FROM visible_films WHERE id <> ${film.id} AND genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 12`
+      : sql`SELECT * FROM visible_films WHERE id <> ${film.id} AND (genre IS NULL OR genre !~* 'series') ORDER BY (studio IS NOT DISTINCT FROM ${film.studio}) DESC, created_at DESC, id DESC LIMIT 12`,
   ]);
   const unlocked = await hasAccess(user, film);
-  const kicker = [film.studio && `Fassarar ${film.studio}`, film.genre].filter(Boolean).join(' · ');
+  // Hidden films stay reachable for admins and for people who already paid for them.
+  if (film.is_hidden && !user?.is_admin && !(unlocked && !isFree(film))) notFound();
+  const buyButtons = (
+    <>
+      <PayButton kind="film" filmId={film.id} className="x-btn x-btn--accent"><IconTicket width="18" height="18" /> Buy {naira(film.price)}</PayButton>
+      <Link href="/vip" className="x-btn x-btn--gold"><IconCrown width="18" height="18" /> Get VIP</Link>
+    </>
+  );
+  // Studio column is often empty; fall back to the studio named in the genre (e.g. "Sultan Hausa").
+  const genreStudio = !film.studio && film.genre ? STUDIOS.find((s) => film.genre.toLowerCase().includes(s.toLowerCase())) : null;
+  const dubbedBy = film.studio || (genreStudio ? (film.genre.replace(/\s*series\s*$/i, '').trim() || genreStudio) : null);
+  const dubbedKey = film.studio || genreStudio;
+  const kicker = [dubbedBy && `Fassarar ${dubbedBy}`, film.genre !== dubbedBy && film.genre].filter(Boolean).join(' · ');
   const isNew = newCutoff != null && film.id > newCutoff;
 
   return (
@@ -48,10 +61,7 @@ export default async function FilmPage({ params }) {
             <IconLock className="x-unlock__lock" />
             <h2>Unlock to watch</h2>
             <p>Unlock the full {series ? 'episode' : 'film'} to keep watching.</p>
-            <div className="x-unlock__acts">
-              <PayButton kind="film" filmId={film.id} className="x-btn x-btn--accent"><IconTicket width="18" height="18" /> Buy {naira(film.price)}</PayButton>
-              <Link href="/vip" className="x-btn x-btn--gold"><IconCrown width="18" height="18" /> Get VIP</Link>
-            </div>
+            <div className="x-unlock__acts">{buyButtons}</div>
           </div>
         </div>
       )}
@@ -74,11 +84,7 @@ export default async function FilmPage({ params }) {
       <div className="x-acts">
         <SaveButton id={film.id} />
         <ShareButton title={displayTitle(film)} />
-        {unlocked ? (
-          <Link href={`/watch/${film.id}`} className="x-act" prefetch={false}><IconPlayOutline />{isFree(film) ? 'Watch free' : 'Watch'}</Link>
-        ) : (
-          <Link href="/vip" className="x-act"><IconCrown />{isVip(user) ? 'VIP active' : 'VIP'}</Link>
-        )}
+        <DownloadButton filmId={film.id} unlocked={unlocked} title={displayTitle(film)}>{buyButtons}</DownloadButton>
       </div>
 
       {unlocked && (
@@ -88,10 +94,13 @@ export default async function FilmPage({ params }) {
       )}
 
       <div className="x-info">
-        {film.studio && <div><span>Dubbed by</span><Link href={`/movies?studio=${encodeURIComponent(film.studio)}`} prefetch={false}>{film.studio}</Link></div>}
+        {dubbedBy && <div><span>Dubbed by</span><Link href={`/movies?studio=${encodeURIComponent(dubbedKey)}`} prefetch={false}>{dubbedBy}</Link></div>}
         {film.original_title && <div><span>Original</span><span>{film.original_title}</span></div>}
         {film.actors && <div><span>Actors</span><span className="x-accent">{film.actors}</span></div>}
+        {film.year && <div><span>Year</span><span>{film.year}</span></div>}
+        {film.duration && <div><span>Duration</span><span>{film.duration}</span></div>}
         <div><span>Type</span><span>{series ? 'Series' : 'Film'}</span></div>
+        <div><span>Price</span><span>{isFree(film) ? 'Free' : `${naira(film.price)} or VIP`}</span></div>
       </div>
       {film.description && <p className="x-desc">{film.description}</p>}
 

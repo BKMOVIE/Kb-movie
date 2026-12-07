@@ -11,13 +11,13 @@ export default async function Series({ searchParams }) {
   const sort = searchParams.sort || 'new';
   const [series, fresh, newCutoff] = await Promise.all([
     sql`
-      SELECT * FROM films
+      SELECT * FROM visible_films
       WHERE genre ~* 'series'
         AND (${q}::text IS NULL OR title ILIKE '%' || ${q} || '%' OR studio ILIKE '%' || ${q} || '%')
         AND (${price}::text IS NULL OR (${price} = 'free' AND price = 0) OR (${price} = 'paid' AND price > 0))
       ORDER BY CASE WHEN ${sort} = 'popular' THEN views END DESC NULLS LAST, created_at DESC, id DESC
       LIMIT 300`,
-    sql`SELECT * FROM films WHERE genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 8`,
+    sql`SELECT * FROM visible_films WHERE genre ~* 'series' ORDER BY created_at DESC, id DESC LIMIT 8`,
     getNewCutoff(),
   ]);
   const filtering = q || price || sort === 'popular';

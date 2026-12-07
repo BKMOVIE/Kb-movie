@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 //   https://YOUR-SITE/api/paystack/webhook
 export async function POST(req) {
   const raw = await req.text();
-  if (!validSignature(raw, req.headers.get('x-paystack-signature'))) {
+  if (!(await validSignature(raw, req.headers.get('x-paystack-signature')))) {
     return new Response('Invalid signature', { status: 401 });
   }
 

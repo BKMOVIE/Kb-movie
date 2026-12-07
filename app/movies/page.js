@@ -17,7 +17,7 @@ export default async function Movies({ searchParams }) {
 
   const [films, genreRows, total, newCutoff, yearRows] = await Promise.all([
     hasYear ? sql`
-      SELECT * FROM films
+      SELECT * FROM visible_films
       WHERE (genre IS NULL OR genre !~* 'series')
         AND (${q}::text IS NULL OR title ILIKE '%' || ${q} || '%' OR original_title ILIKE '%' || ${q} || '%' OR studio ILIKE '%' || ${q} || '%')
         AND (${studio}::text IS NULL OR studio ILIKE '%' || ${studio} || '%' OR genre ILIKE '%' || ${studio} || '%')
@@ -28,7 +28,7 @@ export default async function Movies({ searchParams }) {
         CASE WHEN ${sort} = 'popular' THEN views END DESC NULLS LAST,
         created_at DESC, id DESC
       LIMIT 300` : sql`
-      SELECT * FROM films
+      SELECT * FROM visible_films
       WHERE (genre IS NULL OR genre !~* 'series')
         AND (${q}::text IS NULL OR title ILIKE '%' || ${q} || '%' OR original_title ILIKE '%' || ${q} || '%' OR studio ILIKE '%' || ${q} || '%')
         AND (${studio}::text IS NULL OR studio ILIKE '%' || ${studio} || '%' OR genre ILIKE '%' || ${studio} || '%')
@@ -38,10 +38,10 @@ export default async function Movies({ searchParams }) {
         CASE WHEN ${sort} = 'popular' THEN views END DESC NULLS LAST,
         created_at DESC, id DESC
       LIMIT 300`,
-    sql`SELECT DISTINCT genre FROM films WHERE genre IS NOT NULL AND genre <> '' AND genre !~* 'series' ORDER BY genre`,
-    sql`SELECT COUNT(*)::int AS n FROM films WHERE genre IS NULL OR genre !~* 'series'`,
+    sql`SELECT DISTINCT genre FROM visible_films WHERE genre IS NOT NULL AND genre <> '' AND genre !~* 'series' ORDER BY genre`,
+    sql`SELECT COUNT(*)::int AS n FROM visible_films WHERE genre IS NULL OR genre !~* 'series'`,
     getNewCutoff(),
-    hasYear ? sql`SELECT DISTINCT year FROM films WHERE year IS NOT NULL ORDER BY year DESC` : [],
+    hasYear ? sql`SELECT DISTINCT year FROM visible_films WHERE year IS NOT NULL ORDER BY year DESC` : [],
   ]);
 
   return (

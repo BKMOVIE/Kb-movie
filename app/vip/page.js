@@ -8,7 +8,7 @@ export default async function Vip() {
   const user = await getUser();
   return (
     <div className="x-view">
-      <VipCard plans={vipPlanList()} activeUntil={isVip(user) ? fmtDate(user.vip_until) : null} />
+      <VipCard plans={await vipPlanList()} activeUntil={isVip(user) ? fmtDate(user.vip_until) : null} />
     </div>
   );
 }
