@@ -2,10 +2,13 @@ import { sql } from '@/lib/db';
 import FilmCard, { Row } from '@/components/FilmCard';
 import Filters from '@/components/Filters';
 import { getNewCutoff } from '@/lib/queries';
+import { triggerNigSync } from '@/lib/nigsync';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // room for the background Nigfilm sync
 
 export default async function Series({ searchParams }) {
+  triggerNigSync();
   const q = searchParams.q?.trim() || null;
   const price = searchParams.price || null;
   const sort = searchParams.sort || 'new';

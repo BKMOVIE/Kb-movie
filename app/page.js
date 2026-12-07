@@ -11,10 +11,13 @@ import { backdropOf, isFree, displayTitle } from '@/lib/films';
 import { getNewCutoff, getStudioCounts } from '@/lib/queries';
 import { vipPlanList, fmtDate } from '@/lib/vip';
 import { studioColor, initials } from '@/lib/studios';
+import { triggerNigSync } from '@/lib/nigsync';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // room for the background Nigfilm sync
 
 export default async function Home() {
+  triggerNigSync();
   const [heroRows, latest, popular, series, newCutoff, studioCounts, user] = await Promise.all([
     sql`SELECT * FROM visible_films WHERE genre IS NULL OR genre !~* 'series' ORDER BY is_featured DESC, created_at DESC, id DESC LIMIT 5`,
     sql`SELECT * FROM visible_films WHERE genre IS NULL OR genre !~* 'series' ORDER BY created_at DESC, id DESC LIMIT 18`,

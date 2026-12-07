@@ -6,6 +6,7 @@ import Poster from '@/components/Poster';
 import { IconSearch } from '@/components/Icons';
 import { ActButton } from '../ui';
 import DeleteFilm from './DeleteFilm';
+import { getLastNigSync } from '@/lib/nigsync';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,8 @@ export default async function Films({ searchParams }) {
     WHERE (${q} = '' OR f.title ILIKE '%' || ${q} || '%' OR f.studio ILIKE '%' || ${q} || '%' OR f.original_title ILIKE '%' || ${q} || '%')
       AND (${show} = '' OR (${show} = 'hidden' AND f.is_hidden) OR (${show} = 'visible' AND NOT f.is_hidden))
     ORDER BY f.created_at DESC, f.id DESC LIMIT 400`;
+  const last = await getLastNigSync();
+  const lastAt = last?.at ? new Date(last.at).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
   return (
     <>
       <div className="a-head">
@@ -24,6 +27,19 @@ export default async function Films({ searchParams }) {
         <Link href="/admin/films/new" className="x-btn x-btn--accent" prefetch={false}>Add film</Link>
       </div>
       <p className="x-sub">{rows.length} film{rows.length === 1 ? '' : 's'}. New films show on the site straight away.</p>
+      <div className="a-sync">
+        <div className="a-sync__info">
+          <b>Nigfilm sync</b>
+          <span>
+            {lastAt
+              ? last.ok
+                ? `Na ƙarshe: ${lastAt} · sababbi ${last.added}${last.remaining ? ` (saura ${last.remaining})` : ''}${last.hidden ? ` · an ɓoye ${last.hidden}` : ''}`
+                : `Na ƙarshe: ${lastAt} · ya kasa: ${last.error}`
+              : 'Ba a taɓa yi ba tukuna.'}
+          </span>
+        </div>
+        <ActButton url="/api/admin/nigsync" className="x-btn a-btn-sm">Sync Nigfilm yanzu</ActButton>
+      </div>
       <form className="a-search" action="/admin/films">
         <div className="x-searchbar"><IconSearch /><input className="x-input" type="search" name="q" defaultValue={q} placeholder="Search title or studio" aria-label="Search films" /></div>
         {show && <input type="hidden" name="show" value={show} />}

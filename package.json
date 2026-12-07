@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
+    "@vercel/functions": "^1.6.0",
     "bcryptjs": "^2.4.3",
     "firebase": "^10.14.1",
     "jose": "^5.9.6",

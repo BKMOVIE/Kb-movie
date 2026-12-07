@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { triggerNigSync } from '@/lib/nigsync';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // room for the background Nigfilm sync
 
 // Public film cards by id, for the "Saved on this phone" list. ?ids=1,2,3
 export async function GET(req) {
+  triggerNigSync();
   const ids = (new URL(req.url).searchParams.get('ids') || '')
     .split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 200);
   if (!ids.length) return NextResponse.json({ films: [] });

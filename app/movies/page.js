@@ -3,10 +3,13 @@ import FilmCard from '@/components/FilmCard';
 import Filters from '@/components/Filters';
 import { STUDIOS } from '@/lib/config';
 import { getNewCutoff, filmColumns } from '@/lib/queries';
+import { triggerNigSync } from '@/lib/nigsync';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // room for the background Nigfilm sync
 
 export default async function Movies({ searchParams }) {
+  triggerNigSync();
   const q = searchParams.q?.trim() || null;
   const studio = searchParams.studio || null;
   const genre = searchParams.genre || null;
